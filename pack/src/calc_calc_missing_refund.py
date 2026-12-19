@@ -1,4 +1,3 @@
-import datetime
 from decimal import Decimal, InvalidOperation
 
 def calc_missing_refund(c):
