@@ -1,4 +1,4 @@
-version: 1.0.0
+version: 1.1.0
 client:
   name: Larkspur Pantry
   timezone: Europe/Dublin
@@ -101,7 +101,7 @@ facts:
     - spoiled
     - bad
     - rotten
-    - 'off'
+    - '''off'''
     - mouldy
     - moldy
     - photo
@@ -115,8 +115,14 @@ facts:
 params:
 - source: aoife.approvals.0
   name: refund_approval_threshold
-  value: 30000
   comparison: at_or_above
+  versions:
+  - value: 30000
+    effective_from: '2000-01-01'
+    source: aoife.approvals.0
+  - value: 2000
+    effective_from: '2026-03-12'
+    source: change_request
 rules:
 - source: roisin.rules.0
   id: r1
@@ -233,10 +239,10 @@ rules:
     - fact: has_photo
       eq: true
   then:
-  - money: store_credit
+  - money: refund
     calc: calc_spoiled_credit
     approval: true
-  summary: Store credit for spoiled item with photo
+  summary: Refund for spoiled item with photo
 - source: aoife.money_flow.0
   id: r8
   priority: 20
@@ -251,7 +257,6 @@ rules:
       eq: false
   then:
   - reply: photo_request
-    vars: {}
   - status: pending
   summary: Ask for photo for spoiled item complaint
 - source: roisin.rules.0
@@ -355,16 +360,6 @@ errors:
   read_retry_seconds: 30
   max_retries: 3
 open_questions:
-- What are the exact approval limits and thresholds for refunds and credits?
-- Which team member is responsible for approving subscription cancellations and pauses?
-- Where should the weekly packing report content be sourced from and who receives
-  it?
-- How should duplicate or merged tickets be handled by the automation?
-- What are the exact cutoff times for order changes per delivery day?
-- 'warn: default: effect refund: required argument reason of payments_refund has no
-  source; set to ''refund'' (D79 marked default, check it)'
-- 'warn: default: effect store_credit: required argument reason of payments_issue_credit
-  has no source; set to ''store_credit'' (D79 marked default, check it)'
 - 'warn: kind ''ticket.created'': no catch-all rule; unmatched items get the safe
   action'
 - 'warn: rule r1 cites nothing'

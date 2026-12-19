@@ -1,0 +1,674 @@
+{
+ "mold": {
+  "version": "1.1.0",
+  "client": {
+   "name": "Larkspur Pantry",
+   "timezone": "Europe/Dublin"
+  },
+  "timezone": "Europe/Dublin",
+  "personas": [
+   {
+    "id": "roisin",
+    "role": "customer_care_lead",
+    "owns": [
+     "customer_comms",
+     "complaints"
+    ]
+   },
+   {
+    "id": "declan",
+    "role": "kitchen_operations",
+    "owns": [
+     "kitchen_cutoffs",
+     "packing_reports"
+    ]
+   },
+   {
+    "id": "aoife",
+    "role": "accounts",
+    "owns": [
+     "refunds",
+     "credits",
+     "approvals"
+    ]
+   },
+   {
+    "id": "tomas",
+    "role": "office_accounts",
+    "owns": [
+     "office_customers"
+    ]
+   }
+  ],
+  "delivery_kinds": [
+   {
+    "kind": "ticket.created",
+    "entity": "ticket",
+    "entity_key": "payload.ticket_id",
+    "gather": [
+     {
+      "role": "lookup.ticket",
+      "args": {
+       "ticket_id": "payload.ticket_id"
+      },
+      "as": "ticket",
+      "optional": false
+     },
+     {
+      "role": "lookup.orders",
+      "args": {
+       "order_id": "payload.order_id"
+      },
+      "as": "order",
+      "optional": false
+     },
+     {
+      "role": "lookup.subscription",
+      "args": {
+       "subscription_id": "snap.order.subscription_id"
+      },
+      "as": "subscription",
+      "optional": true
+     },
+     {
+      "role": "lookup.payments",
+      "args": {
+       "order_id": "payload.order_id"
+      },
+      "as": "payment",
+      "optional": true
+     },
+     {
+      "role": "search.cutoff",
+      "args": {},
+      "as": "cutoff",
+      "optional": true
+     }
+    ],
+    "text": [
+     "snap.ticket.text"
+    ],
+    "time": "snap.ticket.created_at"
+   }
+  ],
+  "facts": [
+   {
+    "source": "roisin.rules.0",
+    "name": "intent",
+    "type": "enum",
+    "values": [
+     "skip",
+     "pause",
+     "cancel",
+     "address_change",
+     "swap",
+     "missing_item",
+     "spoiled_item",
+     "other"
+    ],
+    "keywords": {
+     "skip": [
+      "skip",
+      "skip my box",
+      "don't deliver"
+     ],
+     "pause": [
+      "pause",
+      "suspend",
+      "hold"
+     ],
+     "cancel": [
+      "cancel",
+      "stop",
+      "end subscription"
+     ],
+     "address_change": [
+      "change address",
+      "new address",
+      "update address",
+      "move"
+     ],
+     "swap": [
+      "swap",
+      "change meal",
+      "different meal",
+      "switch"
+     ],
+     "missing_item": [
+      "missing",
+      "didn't get",
+      "not delivered",
+      "lost"
+     ],
+     "spoiled_item": [
+      "spoiled",
+      "bad",
+      "rotten",
+      "'off'",
+      "mouldy",
+      "moldy",
+      "photo"
+     ]
+    }
+   },
+   {
+    "source": "aoife.money_flow.0",
+    "name": "has_photo",
+    "type": "bool",
+    "keywords": [
+     "photo",
+     "image",
+     "picture"
+    ]
+   }
+  ],
+  "params": [
+   {
+    "source": "aoife.approvals.0",
+    "name": "refund_approval_threshold",
+    "versions": [
+     {
+      "value": 30000,
+      "effective_from": "2000-01-01",
+      "source": "aoife.approvals.0"
+     },
+     {
+      "value": 2000,
+      "effective_from": "2026-03-12",
+      "source": "change_request"
+     }
+    ],
+    "comparison": "at_or_above"
+   }
+  ],
+  "derive": {},
+  "calcs": [
+   {
+    "name": "calc_missing_refund",
+    "spec": "Refund amount for missing item: meal price from order; default to 1 cent if unknown.",
+    "source": "aoife.money_flow.0"
+   },
+   {
+    "name": "calc_spoiled_credit",
+    "spec": "Store credit amount for spoiled item: meal price from order; default to 1 cent if unknown.",
+    "source": "aoife.money_flow.0"
+   }
+  ],
+  "effects": {
+   "refund": {
+    "role": "money.refund",
+    "money": true
+   },
+   "store_credit": {
+    "role": "money.issue",
+    "money": true
+   },
+   "skip_subscription": {
+    "role": "action.skip"
+   },
+   "pause_subscription": {
+    "role": "action.pause"
+   },
+   "cancel_subscription": {
+    "role": "action.cancel"
+   },
+   "update_address": {
+    "role": "action.update"
+   },
+   "swap_meal": {
+    "role": "action.swap"
+   },
+   "set_status": {
+    "role": "status.set"
+   },
+   "reply": {
+    "role": "message.reply"
+   },
+   "note": {
+    "role": "notify.post"
+   },
+   "file_report": {
+    "role": "action.file"
+   },
+   "merge_ticket": {
+    "role": "irreversible.merge"
+   },
+   "request_approval": {
+    "role": "approval.request",
+    "money": false
+   }
+  },
+  "approvals": {
+   "effect": "request_approval",
+   "param": "refund_approval_threshold",
+   "comparison": "at_or_above",
+   "max_lines_above": 1,
+   "subject_template": "Refund for ticket {{ticket_id}}",
+   "hold_template": "Refund over threshold pending approval",
+   "cite": [],
+   "decision_event": "approval.decided",
+   "on_reject": [
+    {
+     "handoff": "approval rejected"
+    }
+   ]
+  },
+  "handoff": {
+   "note_effect": "note",
+   "status_effect": "set_status",
+   "status": "pending",
+   "note_template": "Handoff: {{reason}}"
+  },
+  "replies": {
+   "effect": "reply",
+   "sign_off": "Larkspur Pantry Team",
+   "style": "friendly"
+  },
+  "rules": [
+   {
+    "source": "roisin.rules.0",
+    "id": "r1",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "skip"
+      }
+     ]
+    },
+    "then": [
+     {
+      "effect": "skip_subscription",
+      "args": {
+       "subscription_id": {
+        "path": "subscription.id"
+       }
+      }
+     }
+    ],
+    "summary": "Skip a box for the week"
+   },
+   {
+    "source": "roisin.rules.0",
+    "id": "r2",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "pause"
+      }
+     ]
+    },
+    "then": [
+     {
+      "effect": "pause_subscription",
+      "args": {
+       "subscription_id": {
+        "path": "subscription.id"
+       }
+      }
+     }
+    ],
+    "summary": "Pause subscription"
+   },
+   {
+    "source": "roisin.rules.0",
+    "id": "r3",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "cancel"
+      }
+     ]
+    },
+    "then": [
+     {
+      "effect": "cancel_subscription",
+      "args": {
+       "subscription_id": {
+        "path": "subscription.id"
+       }
+      }
+     }
+    ],
+    "summary": "Cancel subscription"
+   },
+   {
+    "source": "declan.reports.0",
+    "id": "r4",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "address_change"
+      },
+      {
+       "now": true,
+       "lt": {
+        "cutoff": {
+         "date": {
+          "path": "order.delivered_at"
+         },
+         "days_before": 0,
+         "at": "23:59"
+        }
+       }
+      }
+     ]
+    },
+    "then": [
+     {
+      "effect": "update_address",
+      "args": {
+       "order_id": {
+        "path": "order.id"
+       }
+      }
+     }
+    ],
+    "summary": "Update delivery address before cutoff"
+   },
+   {
+    "source": "roisin.rules.0",
+    "id": "r5",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "swap"
+      }
+     ]
+    },
+    "then": [
+     {
+      "effect": "swap_meal",
+      "args": {
+       "subscription_id": {
+        "path": "subscription.id"
+       }
+      }
+     }
+    ],
+    "summary": "Swap a meal in the next box"
+   },
+   {
+    "source": "aoife.money_flow.0",
+    "id": "r6",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "missing_item"
+      }
+     ]
+    },
+    "then": [
+     {
+      "money": "refund",
+      "calc": "calc_missing_refund",
+      "approval": true
+     }
+    ],
+    "summary": "Refund for missing item"
+   },
+   {
+    "source": "aoife.money_flow.0",
+    "id": "r7",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "spoiled_item"
+      },
+      {
+       "fact": "has_photo",
+       "eq": true
+      }
+     ]
+    },
+    "then": [
+     {
+      "money": "refund",
+      "calc": "calc_spoiled_credit",
+      "approval": true
+     }
+    ],
+    "summary": "Refund for spoiled item with photo"
+   },
+   {
+    "source": "aoife.money_flow.0",
+    "id": "r8",
+    "priority": 20,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "spoiled_item"
+      },
+      {
+       "fact": "has_photo",
+       "eq": false
+      }
+     ]
+    },
+    "then": [
+     {
+      "reply": "photo_request"
+     },
+     {
+      "status": "pending"
+     }
+    ],
+    "summary": "Ask for photo for spoiled item complaint"
+   },
+   {
+    "source": "roisin.rules.0",
+    "id": "r9",
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "other"
+      }
+     ]
+    },
+    "then": [
+     {
+      "handoff": "intent not recognized (r9)"
+     }
+    ],
+    "summary": "Handoff for unrecognized intent"
+   },
+   {
+    "source": "roisin.rules.0",
+    "id": "r10",
+    "kind": "ticket.created",
+    "when": {
+     "path": "ticket.merged_into",
+     "present": true
+    },
+    "then": [
+     {
+      "handoff": "merged ticket (r10)"
+     }
+    ],
+    "summary": "Handoff merged tickets"
+   },
+   {
+    "source": "roisin.rules.0",
+    "id": "r11",
+    "kind": "ticket.created",
+    "when": {},
+    "then": [
+     {
+      "handoff": "unhandled ticket (r11)"
+     }
+    ],
+    "summary": "Catch-all handoff for ticket.created"
+   }
+  ],
+  "schedule_jobs": [
+   {
+    "name": "packing_report",
+    "kind": "schedule.packing_report",
+    "handler": "file_packing_report",
+    "period": "week",
+    "templates": [
+     "packing_report"
+    ],
+    "effect": "file_report",
+    "content": "summary of packing for the week; File weekly packing report",
+    "source": "declan.reports.0"
+   }
+  ],
+  "webhooks": [
+   {
+    "type": "approval.decided",
+    "handler": "approval_decided"
+   },
+   {
+    "type": "refund.settled",
+    "handler": "record_only"
+   }
+  ],
+  "errors": {
+   "read_retry_seconds": 30,
+   "max_retries": 3
+  },
+  "change_policy": {
+   "applies_by": "delivery_time"
+  },
+  "open_questions": []
+ },
+ "bind": {
+  "effect": {
+   "refund": {
+    "order_id": "$snap.order.id",
+    "amount": "$amount",
+    "reason": "refund"
+   },
+   "store_credit": {
+    "order_id": "$snap.order.id",
+    "amount": "$amount",
+    "reason": "store_credit"
+   },
+   "skip_subscription": {
+    "subscription_id": "$snap.subscription.id",
+    "week": "$snap.order.delivered_at"
+   },
+   "pause_subscription": {
+    "subscription_id": "$snap.subscription.id",
+    "until_week": "$snap.subscription.delivery_day"
+   },
+   "cancel_subscription": {
+    "subscription_id": "$snap.subscription.id"
+   },
+   "update_address": {
+    "order_id": "$snap.order.id",
+    "address": "$snap.ticket.text"
+   },
+   "swap_meal": {
+    "subscription_id": "$snap.subscription.id",
+    "meal": "$snap.ticket.text"
+   },
+   "reply": {
+    "ticket_id": "$snap.ticket.id",
+    "text": "$body"
+   },
+   "set_status": {
+    "ticket_id": "$snap.ticket.id",
+    "status": "$status"
+   },
+   "note": {
+    "channel": "#accounts",
+    "text": "$body"
+   },
+   "file_report": {
+    "week": "$now",
+    "summary": "$body"
+   },
+   "request_approval": {
+    "channel": "#accounts",
+    "subject": "$subject",
+    "amount": "$amount",
+    "reason": "$body"
+   },
+   "merge_ticket": {
+    "ticket_id": "$snap.ticket.id",
+    "into_ticket_id": "$snap.ticket.merged_into"
+   }
+  }
+ },
+ "caps": {
+  "refund": {
+   "$snap.payment.remaining": {
+    "line": "payload.order_id"
+   }
+  },
+  "store_credit": {
+   "$snap.payment.remaining": {
+    "line": "payload.order_id"
+   }
+  }
+ },
+ "changelog": [
+  {
+   "version": "1.1.0",
+   "summary": "Reduced refund approval threshold to €20 (2000 cents) and changed spoiled item with photo from store_credit to refund effect. Updated Thursday packing cutoff to Tuesday 12:00.",
+   "source": "change_request"
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "changed": {
+  "facts": [
+   "intent"
+  ],
+  "params": [
+   "refund_approval_threshold"
+  ],
+  "rules": [
+   "r7",
+   "r8"
+  ]
+ },
+ "class": "rule",
+ "data_release": true
+}
