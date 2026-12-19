@@ -1,16 +1,10 @@
 {
- "built_for": "1.0.0",
  "items": [
   {
-   "attempts": 2,
    "hash": "7e5888b0f66c48d4",
    "id": "calc:calc_missing_refund",
    "issue": 1,
    "kind": "calc",
-   "models": [
-    "or-deepseek-v4-flash",
-    "or-deepseek-v4-flash"
-   ],
    "name": "calc_missing_refund",
    "rules": [
     "r6"
@@ -19,14 +13,10 @@
    "title": "Calc calc_missing_refund: Refund amount for missing item: meal price from order; default to 1 cent if unk…"
   },
   {
-   "attempts": 1,
    "hash": "a0c8ebf1ae5d4c22",
    "id": "calc:calc_spoiled_credit",
    "issue": 2,
    "kind": "calc",
-   "models": [
-    "or-deepseek-v4-flash"
-   ],
    "name": "calc_spoiled_credit",
    "rules": [
     "r7"
@@ -35,37 +25,26 @@
    "title": "Calc calc_spoiled_credit: Store credit amount for spoiled item: meal price from order; default to 1 cent …"
   },
   {
-   "attempts": 1,
-   "fallback": false,
    "hash": "6592383ca682bcfb",
    "id": "templates",
    "issue": 3,
    "kind": "templates",
-   "models": [
-    "or-deepseek-v4-flash"
-   ],
    "name": "templates",
    "rules": [],
    "status": "built",
    "title": "Reply templates (5)"
   },
   {
-   "attempts": 3,
    "hash": "196f7f5848d0d9a6",
    "id": "job:file_packing_report",
    "issue": 4,
    "kind": "job",
-   "models": [
-    "or-deepseek-v4-flash",
-    "or-deepseek-v4-flash",
-    "or-deepseek-v4-pro"
-   ],
    "name": "file_packing_report",
    "rules": [],
    "status": "unsupported",
    "title": "Schedule job packing_report (schedule.packing_report)"
   }
  ],
- "mold_version": "1.0.0",
+ "mold_version": "1.1.0",
  "removed": []
 }
