@@ -1,0 +1,27 @@
+{
+ "issues": [
+  "warn: kind 'ticket.created': no catch-all rule; unmatched items get the safe action",
+  "warn: default: effect refund: required argument reason of payments_refund has no source; set to 'refund' (D79 marked default, check it)",
+  "warn: default: effect store_credit: required argument reason of payments_issue_credit has no source; set to 'store_credit' (D79 marked default, check it)",
+  "warn: rule r1 cites nothing",
+  "warn: rule r2 cites nothing",
+  "warn: rule r3 cites nothing",
+  "warn: rule r4 cites nothing",
+  "warn: rule r5 cites nothing",
+  "warn: rule r6 cites nothing",
+  "warn: rule r7 cites nothing",
+  "warn: rule r8 cites nothing",
+  "warn: rule r9 cites nothing",
+  "warn: rule r10 cites nothing",
+  "warn: rule r11 cites nothing"
+ ],
+ "model": "or-deepseek-v4-flash",
+ "repaired": 2,
+ "sections": {
+  "calls": 3,
+  "frame_repaired": false,
+  "jobs_dropped": false,
+  "rules_default": null,
+  "rules_repaired": true
+ }
+}

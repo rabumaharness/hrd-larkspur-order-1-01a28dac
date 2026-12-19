@@ -1,0 +1,386 @@
+{
+ "mold": {
+  "rules": [
+   {
+    "id": "r1",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "skip"
+      }
+     ]
+    },
+    "then": [
+     {
+      "effect": "skip_subscription",
+      "args": {
+       "subscription_id": {
+        "path": "subscription.id"
+       }
+      }
+     }
+    ],
+    "cite": [],
+    "source": "roisin.rules.0",
+    "summary": "Skip a box for the week"
+   },
+   {
+    "id": "r2",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "pause"
+      }
+     ]
+    },
+    "then": [
+     {
+      "effect": "pause_subscription",
+      "args": {
+       "subscription_id": {
+        "path": "subscription.id"
+       }
+      }
+     }
+    ],
+    "cite": [],
+    "source": "roisin.rules.0",
+    "summary": "Pause subscription"
+   },
+   {
+    "id": "r3",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "cancel"
+      }
+     ]
+    },
+    "then": [
+     {
+      "effect": "cancel_subscription",
+      "args": {
+       "subscription_id": {
+        "path": "subscription.id"
+       }
+      }
+     }
+    ],
+    "cite": [],
+    "source": "roisin.rules.0",
+    "summary": "Cancel subscription"
+   },
+   {
+    "id": "r4",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "address_change"
+      },
+      {
+       "now": true,
+       "lt": {
+        "cutoff": {
+         "date": {
+          "path": "order.delivered_at"
+         },
+         "days_before": 0,
+         "at": "23:59"
+        }
+       }
+      }
+     ]
+    },
+    "then": [
+     {
+      "effect": "update_address",
+      "args": {
+       "order_id": {
+        "path": "order.id"
+       }
+      }
+     }
+    ],
+    "cite": [],
+    "source": "declan.reports.0",
+    "summary": "Update delivery address before cutoff"
+   },
+   {
+    "id": "r5",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "swap"
+      }
+     ]
+    },
+    "then": [
+     {
+      "effect": "swap_meal",
+      "args": {
+       "subscription_id": {
+        "path": "subscription.id"
+       }
+      }
+     }
+    ],
+    "cite": [],
+    "source": "roisin.rules.0",
+    "summary": "Swap a meal in the next box"
+   },
+   {
+    "id": "r6",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "missing_item"
+      }
+     ]
+    },
+    "then": [
+     {
+      "money": "refund",
+      "calc": "calc_missing_refund",
+      "approval": true
+     }
+    ],
+    "cite": [],
+    "source": "aoife.money_flow.0",
+    "summary": "Refund for missing item"
+   },
+   {
+    "id": "r7",
+    "priority": 10,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "spoiled_item"
+      },
+      {
+       "fact": "has_photo",
+       "eq": true
+      }
+     ]
+    },
+    "then": [
+     {
+      "money": "store_credit",
+      "calc": "calc_spoiled_credit",
+      "approval": true
+     }
+    ],
+    "cite": [],
+    "source": "aoife.money_flow.0",
+    "summary": "Store credit for spoiled item with photo"
+   },
+   {
+    "id": "r8",
+    "priority": 20,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "spoiled_item"
+      },
+      {
+       "fact": "has_photo",
+       "eq": false
+      }
+     ]
+    },
+    "then": [
+     {
+      "reply": "photo_request",
+      "vars": {}
+     },
+     {
+      "status": "pending"
+     }
+    ],
+    "cite": [],
+    "source": "aoife.money_flow.0",
+    "summary": "Ask for photo for spoiled item complaint"
+   },
+   {
+    "id": "r9",
+    "priority": 100,
+    "kind": "ticket.created",
+    "when": {
+     "all": [
+      {
+       "path": "ticket.merged_into",
+       "missing": true
+      },
+      {
+       "fact": "intent",
+       "eq": "other"
+      }
+     ]
+    },
+    "then": [
+     {
+      "handoff": "intent not recognized (r9)"
+     }
+    ],
+    "cite": [],
+    "source": "roisin.rules.0",
+    "summary": "Handoff for unrecognized intent"
+   },
+   {
+    "id": "r10",
+    "priority": 100,
+    "kind": "ticket.created",
+    "when": {
+     "path": "ticket.merged_into",
+     "present": true
+    },
+    "then": [
+     {
+      "handoff": "merged ticket (r10)"
+     }
+    ],
+    "cite": [],
+    "source": "roisin.rules.0",
+    "summary": "Handoff merged tickets"
+   },
+   {
+    "id": "r11",
+    "priority": 100,
+    "kind": "ticket.created",
+    "when": {},
+    "then": [
+     {
+      "handoff": "unhandled ticket (r11)"
+     }
+    ],
+    "cite": [],
+    "source": "roisin.rules.0",
+    "summary": "Catch-all handoff for ticket.created"
+   },
+   {
+    "id": "s1",
+    "priority": 10,
+    "kind": "schedule.packing_report",
+    "when": {},
+    "then": [
+     {
+      "effect": "file_report",
+      "args": {
+       "summary": "packing report summary"
+      }
+     }
+    ],
+    "cite": [],
+    "source": "declan.reports.0",
+    "summary": "File weekly packing report"
+   }
+  ],
+  "calcs": [
+   {
+    "name": "calc_missing_refund",
+    "inputs": [],
+    "returns": "cents",
+    "spec": "Refund amount for missing item: meal price from order; default to 1 cent if unknown.",
+    "examples": [],
+    "source": "aoife.money_flow.0"
+   },
+   {
+    "name": "calc_spoiled_credit",
+    "inputs": [],
+    "returns": "cents",
+    "spec": "Store credit amount for spoiled item: meal price from order; default to 1 cent if unknown.",
+    "examples": [],
+    "source": "aoife.money_flow.0"
+   }
+  ],
+  "facts": [],
+  "params": [],
+  "derive": {}
+ },
+ "bind": {
+  "cancel_subscription": {
+   "subscription_id": "$snap.subscription.id"
+  },
+  "note": {
+   "channel": "#general"
+  },
+  "pause_subscription": {
+   "subscription_id": "$snap.subscription.id"
+  },
+  "refund": {
+   "order_id": "$payload.order_id"
+  },
+  "request_approval": {
+   "channel": "#accounts"
+  },
+  "skip_subscription": {
+   "subscription_id": "$snap.subscription.id"
+  },
+  "store_credit": {
+   "order_id": "$payload.order_id"
+  },
+  "swap_meal": {
+   "subscription_id": "$snap.subscription.id"
+  },
+  "update_address": {
+   "order_id": "$payload.order_id"
+  }
+ },
+ "caps": {
+  "refund": "$payment.remaining",
+  "store_credit": "$payment.remaining"
+ }
+}
