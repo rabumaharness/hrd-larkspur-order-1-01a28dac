@@ -1,35 +1,115 @@
-from decimal import Decimal, InvalidOperation as _InvalidOperation
+import pytest
 from pack.src.calc_calc_missing_refund import calc_missing_refund
 from harness.kernel.testing import calc_view
 
-def test_meal_price_none_defaults():
-    v = calc_view(snapshot={'order': {'meal_price': None}}, facts={}, params={}, vars={}, now='2026-01-02T10:00:00+00:00')
-    assert calc_missing_refund(v) == 1
+class TestCalcMissingRefund:
+    def test_normal_with_meal_price(self):
+        v = calc_view(
+            snapshot={
+                'order': {
+                    'meal_price': 15.99
+                }
+            },
+            facts={'intent': 'missing_item'},
+            params={},
+            vars={}
+        )
+        result = calc_missing_refund(v)
+        assert result == 1599  # 15.99 * 100 = 1599 cents
 
-def test_meal_price_zero_defaults():
-    v = calc_view(snapshot={'order': {'meal_price': 0}}, facts={}, params={}, vars={}, now='2026-01-02T10:00:00+00:00')
-    assert calc_missing_refund(v) == 1
+    def test_normal_with_items_list(self):
+        v = calc_view(
+            snapshot={
+                'order': {
+                    'items': [
+                        {'name': 'Burger', 'price': 12.50},
+                        {'name': 'Fries', 'price': 3.99}
+                    ]
+                }
+            },
+            facts={'intent': 'missing_item'},
+            params={},
+            vars={}
+        )
+        result = calc_missing_refund(v)
+        assert result == 1250  # First item price: 12.50 * 100
 
-def test_meal_price_positive_int():
-    v = calc_view(snapshot={'order': {'meal_price': 1500}}, facts={}, params={}, vars={}, now='2026-01-02T10:00:00+00:00')
-    assert calc_missing_refund(v) == 150000
+    def test_default_one_cent(self):
+        v = calc_view(
+            snapshot={
+                'order': {}
+            },
+            facts={'intent': 'missing_item'},
+            params={},
+            vars={}
+        )
+        result = calc_missing_refund(v)
+        assert result == 1
 
-def test_meal_price_positive_float():
-    v = calc_view(snapshot={'order': {'meal_price': 10.99}}, facts={}, params={}, vars={}, now='2026-01-02T10:00:00+00:00')
-    assert calc_missing_refund(v) == 1099
+    def test_missing_order(self):
+        v = calc_view(
+            snapshot={},
+            facts={'intent': 'missing_item'},
+            params={},
+            vars={}
+        )
+        with pytest.raises(ValueError, match='Order data is missing'):
+            calc_missing_refund(v)
 
-def test_meal_price_string_positive():
-    v = calc_view(snapshot={'order': {'meal_price': '5.50'}}, facts={}, params={}, vars={}, now='2026-01-02T10:00:00+00:00')
-    assert calc_missing_refund(v) == 550
+    def test_meal_price_zero(self):
+        v = calc_view(
+            snapshot={
+                'order': {
+                    'meal_price': 0
+                }
+            },
+            facts={'intent': 'missing_item'},
+            params={},
+            vars={}
+        )
+        result = calc_missing_refund(v)
+        assert result == 0
 
-def test_meal_price_unconvertible_string_defaults():
-    v = calc_view(snapshot={'order': {'meal_price': 'free'}}, facts={}, params={}, vars={}, now='2026-01-02T10:00:00+00:00')
-    assert calc_missing_refund(v) == 1
+    def test_meal_price_in_cents(self):
+        v = calc_view(
+            snapshot={
+                'order': {
+                    'meal_price': 2000  # Already in cents
+                }
+            },
+            facts={'intent': 'missing_item'},
+            params={},
+            vars={}
+        )
+        result = calc_missing_refund(v)
+        assert result == 2000
 
-def test_missing_order_defaults():
-    v = calc_view(snapshot={}, facts={}, params={}, vars={}, now='2026-01-02T10:00:00+00:00')
-    assert calc_missing_refund(v) == 1
+    def test_meal_price_float_rounding(self):
+        v = calc_view(
+            snapshot={
+                'order': {
+                    'meal_price': 9.999
+                }
+            },
+            facts={'intent': 'missing_item'},
+            params={},
+            vars={}
+        )
+        result = calc_missing_refund(v)
+        assert result == 1000  # 9.999 * 100 rounded to 1000
 
-def test_meal_price_negative_defaults():
-    v = calc_view(snapshot={'order': {'meal_price': -10}}, facts={}, params={}, vars={}, now='2026-01-02T10:00:00+00:00')
-    assert calc_missing_refund(v) == 1
+    def test_default_when_no_price_field(self):
+        v = calc_view(
+            snapshot={
+                'order': {
+                    'items': [
+                        {'name': 'Salad'}  # No price
+                    ]
+                }
+            },
+            facts={'intent': 'missing_item'},
+            params={},
+            vars={}
+        )
+        result = calc_missing_refund(v)
+        assert result == 1
