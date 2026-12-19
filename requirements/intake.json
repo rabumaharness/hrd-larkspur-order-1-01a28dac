@@ -1,0 +1,80 @@
+{
+ "own": {
+  "aoife": [
+   "fees",
+   "money_flow",
+   "approvals"
+  ],
+  "declan": [
+   "limits",
+   "systems",
+   "reports"
+  ],
+  "roisin": [
+   "rules",
+   "replies",
+   "exceptions"
+  ],
+  "tomas": [
+   "changes",
+   "retries",
+   "errors"
+  ]
+ },
+ "qs": [
+  {
+   "p": "roisin",
+   "q": "What are the exact customer communication guidelines and policy rules for handling complaints about spoiled or missing items?",
+   "t": "rules"
+  },
+  {
+   "p": "declan",
+   "q": "What specific format and metrics are required for the weekly packing report filed to the kitchen?",
+   "t": "reports"
+  },
+  {
+   "p": "aoife",
+   "q": "What financial thresholds require manual approval from accounts for refunds and store credits?",
+   "t": "approvals"
+  },
+  {
+   "p": "tomas",
+   "q": "How should the system handle API timeouts or errors when communicating with payment and subscription tools?",
+   "t": "errors"
+  }
+ ],
+ "reqs": [
+  {
+   "id": "Q1",
+   "t": "Handle incoming ticket.created events for customer requests end-to-end via helpdesk tools."
+  },
+  {
+   "id": "Q2",
+   "t": "Process subscription modifications including skips, pauses, cancellations, and meal swaps using subscription tools."
+  },
+  {
+   "id": "Q3",
+   "t": "Update delivery addresses for orders prior to cutoff times."
+  },
+  {
+   "id": "Q4",
+   "t": "Process complaints for missing or spoiled items by issuing store credits or refunds with necessary approvals."
+  },
+  {
+   "id": "Q5",
+   "t": "File the weekly packing report to the kitchen every Monday at 09:00."
+  },
+  {
+   "id": "Q6",
+   "t": "Incorporate webhook listeners for approval decisions and refund settlements."
+  }
+ ],
+ "sum": "Larkspur Pantry needs an automated box desk to handle customer tickets regarding skips, pauses, cancels, address changes, meal swaps, and complaints about missing or spoiled items. The system must integrate with their helpdesk, subscription, payment, and kitchen tools while enforcing proper approvals and filing scheduled packing reports. We must consult the team to clarify operational limits, error handling, and reporting workflows.",
+ "unk": [
+  "What are the specific approval limits and thresholds for refunds and credits?",
+  "Which team member is responsible for approving subscription cancellations and pauses?",
+  "Where should the weekly packing report content be sourced from and who receives it?",
+  "How should duplicate or merged tickets be handled by the automation?",
+  "What are the exact cutoff times for order changes per delivery day?"
+ ]
+}
