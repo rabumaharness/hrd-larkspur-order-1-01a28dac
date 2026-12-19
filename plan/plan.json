@@ -2,12 +2,13 @@
  "built_for": "1.0.0",
  "items": [
   {
-   "attempts": 1,
+   "attempts": 2,
    "hash": "7e5888b0f66c48d4",
    "id": "calc:calc_missing_refund",
    "issue": 1,
    "kind": "calc",
    "models": [
+    "or-deepseek-v4-flash",
     "or-deepseek-v4-flash"
    ],
    "name": "calc_missing_refund",
@@ -18,21 +19,19 @@
    "title": "Calc calc_missing_refund: Refund amount for missing item: meal price from order; default to 1 cent if unk…"
   },
   {
-   "attempts": 3,
+   "attempts": 1,
    "hash": "a0c8ebf1ae5d4c22",
    "id": "calc:calc_spoiled_credit",
    "issue": 2,
    "kind": "calc",
    "models": [
-    "or-deepseek-v4-flash",
-    "or-deepseek-v4-flash",
-    "or-deepseek-v4-pro"
+    "or-deepseek-v4-flash"
    ],
    "name": "calc_spoiled_credit",
    "rules": [
     "r7"
    ],
-   "status": "unsupported",
+   "status": "built",
    "title": "Calc calc_spoiled_credit: Store credit amount for spoiled item: meal price from order; default to 1 cent …"
   },
   {
