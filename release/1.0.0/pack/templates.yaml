@@ -1,0 +1,7 @@
+'Handoff: {{reason}}': 'Handoff: {{reason}}'
+Refund for ticket {{ticket_id}}: Refund for ticket {{ticket_id}}
+Refund over threshold pending approval: Refund over threshold pending approval
+packing_report: Here is your packing report, {name}. If you have any questions, let
+  us know!
+photo_request: We're sorry to hear about the spoiled item! Could you please send us
+  a photo to help us process your request? Thanks in advance, {cites}.

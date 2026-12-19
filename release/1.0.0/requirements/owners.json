@@ -1,0 +1,23 @@
+{
+ "aoife": [
+  "fees",
+  "money_flow",
+  "approvals"
+ ],
+ "declan": [
+  "limits",
+  "systems",
+  "reports"
+ ],
+ "roisin": [
+  "rules",
+  "replies",
+  "exceptions",
+  "handoff"
+ ],
+ "tomas": [
+  "changes",
+  "retries",
+  "errors"
+ ]
+}

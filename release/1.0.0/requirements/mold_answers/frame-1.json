@@ -1,0 +1,358 @@
+{
+ "mold": {
+  "version": "1.0.0",
+  "client": {
+   "name": "Larkspur Pantry",
+   "timezone": "Europe/Dublin"
+  },
+  "timezone": "Europe/Dublin",
+  "personas": [
+   {
+    "id": "roisin",
+    "role": "customer_care_lead",
+    "owns": [
+     "customer_comms",
+     "complaints"
+    ]
+   },
+   {
+    "id": "declan",
+    "role": "kitchen_operations",
+    "owns": [
+     "kitchen_cutoffs",
+     "packing_reports"
+    ]
+   },
+   {
+    "id": "aoife",
+    "role": "accounts",
+    "owns": [
+     "refunds",
+     "credits",
+     "approvals"
+    ]
+   },
+   {
+    "id": "tomas",
+    "role": "office_accounts",
+    "owns": [
+     "office_customers"
+    ]
+   }
+  ],
+  "delivery_kinds": [
+   {
+    "kind": "ticket.created",
+    "entity": "ticket",
+    "entity_key": "payload.ticket_id",
+    "time": "snap.ticket.created_at",
+    "text": [
+     "snap.ticket.text"
+    ],
+    "gather": [
+     {
+      "role": "lookup.ticket",
+      "args": {
+       "ticket_id": "payload.ticket_id"
+      },
+      "as": "ticket",
+      "optional": false
+     },
+     {
+      "role": "lookup.orders",
+      "args": {
+       "order_id": "payload.order_id"
+      },
+      "as": "order",
+      "optional": false
+     },
+     {
+      "role": "lookup.subscription",
+      "args": {
+       "subscription_id": "snap.order.subscription_id"
+      },
+      "as": "subscription",
+      "optional": true
+     },
+     {
+      "role": "lookup.payments",
+      "args": {
+       "order_id": "payload.order_id"
+      },
+      "as": "payment",
+      "optional": true
+     },
+     {
+      "role": "search.cutoff",
+      "args": {},
+      "as": "cutoff",
+      "optional": true
+     }
+    ]
+   }
+  ],
+  "facts": [
+   {
+    "name": "intent",
+    "type": "enum",
+    "values": [
+     "skip",
+     "pause",
+     "cancel",
+     "address_change",
+     "swap",
+     "missing_item",
+     "spoiled_item",
+     "other"
+    ],
+    "keywords": {
+     "skip": [
+      "skip",
+      "skip my box",
+      "don't deliver"
+     ],
+     "pause": [
+      "pause",
+      "suspend",
+      "hold"
+     ],
+     "cancel": [
+      "cancel",
+      "stop",
+      "end subscription"
+     ],
+     "address_change": [
+      "change address",
+      "new address",
+      "update address",
+      "move"
+     ],
+     "swap": [
+      "swap",
+      "change meal",
+      "different meal",
+      "switch"
+     ],
+     "missing_item": [
+      "missing",
+      "didn't get",
+      "not delivered",
+      "lost"
+     ],
+     "spoiled_item": [
+      "spoiled",
+      "bad",
+      "rotten",
+      "off",
+      "mouldy",
+      "moldy",
+      "photo"
+     ]
+    },
+    "safety": false,
+    "source": "roisin.rules.0"
+   },
+   {
+    "name": "has_photo",
+    "type": "bool",
+    "keywords": [
+     "photo",
+     "image",
+     "picture"
+    ],
+    "safety": false,
+    "source": "aoife.money_flow.0"
+   }
+  ],
+  "params": [
+   {
+    "name": "refund_approval_threshold",
+    "value": 30000,
+    "comparison": "at_or_above",
+    "source": "aoife.approvals.0"
+   }
+  ],
+  "derive": {},
+  "calcs": [],
+  "effects": {
+   "refund": {
+    "role": "money.refund",
+    "money": true
+   },
+   "store_credit": {
+    "role": "money.issue",
+    "money": true
+   },
+   "skip_subscription": {
+    "role": "action.skip",
+    "money": false
+   },
+   "pause_subscription": {
+    "role": "action.pause",
+    "money": false
+   },
+   "cancel_subscription": {
+    "role": "action.cancel",
+    "money": false
+   },
+   "update_address": {
+    "role": "action.update",
+    "money": false
+   },
+   "swap_meal": {
+    "role": "action.swap",
+    "money": false
+   },
+   "set_status": {
+    "role": "status.set",
+    "money": false
+   },
+   "reply": {
+    "role": "message.reply",
+    "money": false
+   },
+   "note": {
+    "role": "notify.post",
+    "money": false
+   },
+   "file_report": {
+    "role": "action.file",
+    "money": false
+   },
+   "merge_ticket": {
+    "role": "irreversible.merge",
+    "money": false
+   },
+   "request_approval": {
+    "role": "approval.request",
+    "money": false
+   }
+  },
+  "approvals": {
+   "effect": "request_approval",
+   "param": "refund_approval_threshold",
+   "comparison": "at_or_above",
+   "max_lines_above": 1,
+   "subject_template": "Refund for ticket {{ticket_id}}",
+   "hold_template": "Refund over threshold pending approval",
+   "cite": [],
+   "decision_event": "approval.decided",
+   "on_reject": [
+    {
+     "handoff": "approval rejected"
+    }
+   ]
+  },
+  "handoff": {
+   "note_effect": "note",
+   "status_effect": "set_status",
+   "status": "pending",
+   "note_template": "Handoff: {{reason}}"
+  },
+  "replies": {
+   "effect": "reply",
+   "sign_off": "Larkspur Pantry Team",
+   "style": "friendly"
+  },
+  "schedule_jobs": [
+   {
+    "name": "packing_report",
+    "kind": "schedule.packing_report",
+    "handler": "file_packing_report",
+    "period": "week",
+    "templates": [
+     "packing_report"
+    ],
+    "effect": "file_report",
+    "content": "summary of packing for the week",
+    "source": "declan.reports.0"
+   }
+  ],
+  "webhooks": [
+   {
+    "type": "approval.decided",
+    "handler": "approval_decided"
+   },
+   {
+    "type": "refund.settled",
+    "handler": "record_only"
+   }
+  ],
+  "errors": {
+   "read_retry_seconds": 30,
+   "max_retries": 3
+  },
+  "change_policy": {
+   "applies_by": "delivery_time"
+  },
+  "open_questions": [
+   "What are the exact approval limits and thresholds for refunds and credits?",
+   "Which team member is responsible for approving subscription cancellations and pauses?",
+   "Where should the weekly packing report content be sourced from and who receives it?",
+   "How should duplicate or merged tickets be handled by the automation?",
+   "What are the exact cutoff times for order changes per delivery day?"
+  ]
+ },
+ "bind": {
+  "refund": {
+   "amount": "$amount",
+   "reason": "$body",
+   "idempotency_key": "$idem"
+  },
+  "store_credit": {
+   "amount": "$amount",
+   "reason": "$body",
+   "idempotency_key": "$idem"
+  },
+  "skip_subscription": {
+   "week": "$body",
+   "idempotency_key": "$idem"
+  },
+  "pause_subscription": {
+   "until_week": "$body",
+   "idempotency_key": "$idem"
+  },
+  "cancel_subscription": {
+   "idempotency_key": "$idem"
+  },
+  "update_address": {
+   "address": "$body",
+   "idempotency_key": "$idem"
+  },
+  "swap_meal": {
+   "meal": "$body",
+   "idempotency_key": "$idem"
+  },
+  "set_status": {
+   "status": "$status",
+   "idempotency_key": "$idem"
+  },
+  "reply": {
+   "text": "$body",
+   "idempotency_key": "$idem"
+  },
+  "note": {
+   "text": "$body",
+   "idempotency_key": "$idem"
+  },
+  "file_report": {
+   "week": "$body",
+   "summary": "$body",
+   "idempotency_key": "$idem"
+  },
+  "merge_ticket": {
+   "into_ticket_id": "$body",
+   "idempotency_key": "$idem"
+  },
+  "request_approval": {
+   "subject": "$subject",
+   "amount": "$amount",
+   "reason": "$body",
+   "idempotency_key": "$idem"
+  }
+ },
+ "caps": {
+  "refund": "snap.payment.remaining",
+  "store_credit": "snap.payment.remaining"
+ }
+}
